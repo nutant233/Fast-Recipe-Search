@@ -100,27 +100,27 @@ repositories {
     maven { url = 'https://maven.gtodyssey.com/releases' }
 }
 
+configurations {
+    // Forge versions before 1.20.1 have no Jar-in-Jar support, so the RecipeSearch
+    // library is merged into this mod's jar instead of being nested as a separate file.
+    embedded {
+        // The library's own dependencies (fastutil) are provided by Minecraft.
+        transitive = false
+    }
+}
+
 dependencies {
-    jarJar(implementation 'com.gto.recipesearch:RecipeSearch:26.8.4')
+    implementation 'com.gto.recipesearch:RecipeSearch:26.8.4'
+    embedded 'com.gto.recipesearch:RecipeSearch:26.8.4'
     annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
 
-    modImplementation("dev.shadowsoffire:Placebo:${project.minecraft_version}-8.6.2")
-    modImplementation("dev.shadowsoffire:FastSuite:${project.minecraft_version}-5.1.0")
+    modImplementation("curse.maven:polymorph-388800:8854487")
+}
 
-    modImplementation("curse.maven:polymorph-388800:6450982")
-    modImplementation("curse.maven:farmers-delight-398521:6154802")
-
-    modImplementation("com.lowdragmc.ldlib:ldlib-forge-${minecraft_version}:1.0.45")
-
-    modImplementation("top.theillusivec4.curios:curios-forge:5.14.1+${project.minecraft_version}")
-
-    modImplementation("vazkii.botania:Botania:${project.minecraft_version}-448-FORGE")
-    modImplementation("vazkii.patchouli:Patchouli:${project.minecraft_version}-84.1-FORGE")
-
-    modImplementation("curse.maven:iguanatweaks-reborn-285690:8323729")
-    modImplementation("curse.maven:insanelib-465109:8306331")
-    modImplementation("curse.maven:max-health-fix-492246:7612769")
-    modImplementation("curse.maven:immersive-engineering-231951:6206989")
+tasks.named('jar') {
+    from({ configurations.embedded.collect { zipTree(it) } }) {
+        exclude 'META-INF/**'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -154,7 +154,8 @@ legacyForge {
         }
     }
 
-    accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
+    // Access transformers are picked up from the default path
+    // src/main/resources/META-INF/accesstransformer.cfg.
 }
 
 

@@ -4,7 +4,6 @@ import io.github.nutant.fastrecipesearch.RecipeManager;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.ReloadableServerResources;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraftforge.common.crafting.conditions.ICondition;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,7 +26,7 @@ public class ServerResourcesMixin {
     private ICondition.IContext context;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void onInit(RegistryAccess.Frozen registryAccess, FeatureFlagSet enabledFeatures, Commands.CommandSelection commandSelection, int functionCompilationLevel, CallbackInfo ci) {
+    private void onInit(RegistryAccess.Frozen registryAccess, Commands.CommandSelection commandSelection, int functionCompilationLevel, CallbackInfo ci) {
         this.recipes = new RecipeManager(context);
     }
 }

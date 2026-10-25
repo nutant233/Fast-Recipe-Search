@@ -1,7 +1,7 @@
 package io.github.nutant.fastrecipesearch;
 
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -32,12 +32,11 @@ public class Fastrecipesearch {
     }
 
     static {
-        if (DEBUG) new FastSuiteTest();
         registerCustomIngredientAction(PartialNBTIngredient.class, (i, consumer) -> {
             if (i.values.length == 1 && i.values[0] instanceof Ingredient.ItemValue itemValue) {
                 var item = itemValue.item.getItem();
                 if (item != Items.AIR) {
-                    consumer.accept(item, BuiltInRegistries.ITEM.getKey(item).hashCode());
+                    consumer.accept(item, Registry.ITEM.getKey(item).hashCode());
                 }
             }
         });
@@ -45,7 +44,7 @@ public class Fastrecipesearch {
             if (i.values.length == 1 && i.values[0] instanceof Ingredient.ItemValue itemValue) {
                 var item = itemValue.item.getItem();
                 if (item != Items.AIR) {
-                    consumer.accept(item, BuiltInRegistries.ITEM.getKey(item).hashCode());
+                    consumer.accept(item, Registry.ITEM.getKey(item).hashCode());
                 }
             }
         });

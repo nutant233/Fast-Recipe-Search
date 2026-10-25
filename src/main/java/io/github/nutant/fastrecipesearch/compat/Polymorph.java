@@ -1,6 +1,6 @@
 package io.github.nutant.fastrecipesearch.compat;
 
-import com.illusivesoulworks.polymorph.common.crafting.RecipeSelection;
+import com.illusivesoulworks.polymorph.api.PolymorphApi;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -9,7 +9,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class Polymorph {
 
+    @SuppressWarnings("unchecked")
     public static <T extends Recipe<C>, C extends Container> T getBlockEntityRecipe(RecipeType<T> type, C inventory, Level level, BlockEntity blockEntity) {
-        return RecipeSelection.getBlockEntityRecipe(type, inventory, level, blockEntity).orElse(null);
+        var data = PolymorphApi.common().getRecipeData(blockEntity).orElse(null);
+        if (data == null) return null;
+        Recipe<?> selected = data.getSelectedRecipe().orElse(null);
+        if (selected == null || selected.getType() != type) return null;
+        T recipe = (T) selected;
+        return recipe.matches(inventory, level) ? recipe : null;
     }
 }

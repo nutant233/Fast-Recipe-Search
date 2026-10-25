@@ -5,7 +5,7 @@ import com.mojang.datafixers.util.Pair;
 import io.github.nutant.fastrecipesearch.compat.Polymorph;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.Util;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -71,7 +71,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
             return true;
         }
         if (skippedTypes.add(type)) {
-            Config.LOGGER.info("Recipe type '{}' will not be optimized (optimize_type_mode={})", BuiltInRegistries.RECIPE_TYPE.getKey(type), Config.optimizeTypeMode.name().toLowerCase());
+            Config.LOGGER.info("Recipe type '{}' will not be optimized (optimize_type_mode={})", Registry.RECIPE_TYPE.getKey(type), Config.optimizeTypeMode.name().toLowerCase());
         }
         return false;
     }
@@ -81,7 +81,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         for (String id : ids) {
             var key = ResourceLocation.tryParse(id);
             if (key != null) {
-                var type = BuiltInRegistries.RECIPE_TYPE.get(key);
+                var type = Registry.RECIPE_TYPE.get(key);
                 if (type != null) {
                     set.add(type);
                 } else {
@@ -160,7 +160,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
     @SuppressWarnings("unchecked")
     private <C extends Container, T extends Recipe<C>> RecipeDB<C, T> getDB(RecipeType<T> type) {
         return (RecipeDB<C, T>) cachedDBMap.computeIfAbsent(type, k -> {
-            Config.LOGGER.info("Recipe type '{}' will be optimized (optimize_type_mode={})", BuiltInRegistries.RECIPE_TYPE.getKey(k), Config.optimizeTypeMode.name().toLowerCase());
+            Config.LOGGER.info("Recipe type '{}' will be optimized (optimize_type_mode={})", Registry.RECIPE_TYPE.getKey(k), Config.optimizeTypeMode.name().toLowerCase());
             return RecipeDB.create(type, byType(type));
         });
     }

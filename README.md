@@ -16,11 +16,11 @@ FastFurnace, FastWorkbench, Client Crafting are compatible.
 ## Usage
 
 ### Requirements
-- Minecraft 1.20.1
-- Forge 47.4.9 or later
+- Minecraft 1.19.2
+- Forge 43.5.2 or later
 
 ### Installation
-1. Download the latest release jar (`fastrecipesearch-1.20.1-26.1-forge.jar`).
+1. Download the latest release jar (`fastrecipesearch-1.19.2-26.8.4-forge.jar`).
 2. Put it into your instance's `mods` folder.
 3. Start the game. No further setup is needed — the mod optimizes recipe search automatically.
 
@@ -36,6 +36,8 @@ By default only vanilla recipe types are optimized. If you are sure a mod's reci
 
 ### For developers
 The bundled RecipeSearch library (`com.gto.recipesearch`) provides a high-performance recipe tree API that does not depend on Minecraft code, so it can even be used in non-MC projects.
+
+Forge versions before 1.20.1 have no Jar-in-Jar support, so on this branch the library's classes are merged directly into `fastrecipesearch-*.jar` (build.gradle `embedded` configuration) instead of being nested as a separate jar file.
 
 Mods with custom `Ingredient` subclasses can register a hash extractor so their ingredients can be indexed:
 ```java

@@ -1,7 +1,6 @@
 package io.github.nutant.fastrecipesearch.mixin.sync;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -20,13 +19,9 @@ public abstract class IngredientMixin {
     @Final
     public Ingredient.Value[] values;
 
-    @Final
-    @Shadow(remap = false)
-    private boolean isVanilla;
-
     @Inject(method = "toNetwork", at = @At("HEAD"), cancellable = true)
     private void toNetwork(FriendlyByteBuf buffer, CallbackInfo ci) {
-        if (this.isVanilla) {
+        if (((Ingredient) (Object) this).isVanilla()) {
             Ingredient.Value[] values = this.values;
             if (values.length == 1) {
                 Ingredient.Value value = values[0];
@@ -36,7 +31,7 @@ public abstract class IngredientMixin {
                     ci.cancel();
                 } else if (value instanceof Ingredient.ItemValue itemValue) {
                     buffer.writeVarInt(-3);
-                    buffer.writeInt(BuiltInRegistries.ITEM.getId(itemValue.item.getItem()));
+                    buffer.writeInt(Registry.ITEM.getId(itemValue.item.getItem()));
                     ci.cancel();
                 }
             }
@@ -48,10 +43,10 @@ public abstract class IngredientMixin {
         buffer.markReaderIndex();
         int size = buffer.readVarInt();
         if (size == -2) {
-            var tag = TagKey.create(Registries.ITEM, buffer.readResourceLocation());
+            var tag = TagKey.create(Registry.ITEM_REGISTRY, buffer.readResourceLocation());
             cir.setReturnValue(Ingredient.of(tag));
         } else if (size == -3) {
-            var item = BuiltInRegistries.ITEM.byId(buffer.readInt());
+            var item = Registry.ITEM.byId(buffer.readInt());
             cir.setReturnValue(Ingredient.of(item));
         } else {
             buffer.resetReaderIndex();
