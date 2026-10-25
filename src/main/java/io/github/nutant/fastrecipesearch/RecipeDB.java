@@ -8,7 +8,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
@@ -42,7 +42,7 @@ class RecipeDB<C extends Container, T extends Recipe<C>> extends AbstractRecipeD
         Stopwatch watch = Stopwatch.createStarted();
         var db = AbstractRecipeDB.build(new RecipeDB<>(), rs.entrySet().stream().map(e -> new RecipeHolder<>(e.getKey(), e.getValue())).toList());
         watch.stop();
-        Config.LOGGER.info("Constructed recipe list for {} in {}. {}/{} recipes in the tree.", BuiltInRegistries.RECIPE_TYPE.getKey(type), watch, rs.size() - db.unindexedSerial.size(), rs.size());
+        Config.LOGGER.info("Constructed recipe list for {} in {}. {}/{} recipes in the tree.", Registry.RECIPE_TYPE.getKey(type), watch, rs.size() - db.unindexedSerial.size(), rs.size());
         return db;
     }
 
@@ -130,7 +130,7 @@ class RecipeDB<C extends Container, T extends Recipe<C>> extends AbstractRecipeD
                 };
             }
         }
-        var typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type);
+        var typeId = Registry.RECIPE_TYPE.getKey(type);
         if (allowed) {
             Config.LOGGER.info("Recipe class '{}' ({}) will be indexed (recipe_class_mode={})", name, typeId, Config.recipeClassMode.name().toLowerCase());
         } else {
@@ -165,13 +165,13 @@ class RecipeDB<C extends Container, T extends Recipe<C>> extends AbstractRecipeD
                     if (ingredient.values[0] instanceof Ingredient.ItemValue itemValue) {
                         var item = itemValue.item.getItem();
                         if (item != Items.AIR) {
-                            var hash = BuiltInRegistries.ITEM.getKey(item).hashCode();
+                            var hash = Registry.ITEM.getKey(item).hashCode();
                             map.add(hash, 1);
                             inputAmount++;
                             rawHash.computeIfAbsent(item, i -> new IntOpenHashSet()).add(hash);
                         }
                     } else if (ingredient.values[0] instanceof Ingredient.TagValue tagValue) {
-                        var o = BuiltInRegistries.ITEM.getTag(tagValue.tag).orElse(null);
+                        var o = Registry.ITEM.getTag(tagValue.tag).orElse(null);
                         if (o != null) {
                             var hash = tagValue.tag.location().hashCode();
                             map.add(hash, 1);

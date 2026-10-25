@@ -7,7 +7,7 @@ In addition, the mod's core library provides a high-performance Recipe Tree API 
 Old versions only optimized the server side; the new version optimizes both the client and the server.
 
 ## Compatibility
-This mod is compatible with all mods that use the vanilla recipe manager for recipe searching. It is completely incompatible with Recipe Essentials (or FastSuite) because they optimize the same module. According to my test results, installing this mod alone achieves the best effect â€” it provides better optimization performance while ensuring compatibility.
+This mod is compatible with all mods that use the vanilla recipe manager for recipe searching. It is completely incompatible with Recipe Essentials (or FastSuite) because they optimize the same module. According to my test results, installing this mod alone achieves the best effect â€?it provides better optimization performance while ensuring compatibility.
 
 Recipe Essentials relies on a caching mechanism (which often performs poorly), while FastSuite uses parallel processing (distributing the performance cost across multiple threads and potentially causing compatibility issues).
 
@@ -16,13 +16,13 @@ FastFurnace, FastWorkbench, Client Crafting are compatible.
 ## Usage
 
 ### Requirements
-- Minecraft 1.20.1
-- Forge 47.4.9 or later
+- Minecraft 1.18.2
+- Forge 40.3.12 or later
 
 ### Installation
-1. Download the latest release jar (`fastrecipesearch-1.20.1-26.1-forge.jar`).
+1. Download the latest release jar (`fastrecipesearch-1.18.2-26.8.4-forge.jar`).
 2. Put it into your instance's `mods` folder.
-3. Start the game. No further setup is needed â€” the mod optimizes recipe search automatically.
+3. Start the game. No further setup is needed â€?the mod optimizes recipe search automatically.
 
 ### How to verify it works
 The mod logs index construction for each optimized recipe type the first time a recipe of that type is searched (for example, by opening a crafting table):
@@ -32,10 +32,12 @@ The mod logs index construction for each optimized recipe type the first time a 
 If you do not see these lines, check `config/fast_recipe_search.toml` and confirm `enable = true`.
 
 ### Tuning
-By default only vanilla recipe types are optimized. If you are sure a mod's recipe type is compatible (its `Container` implements `getItem`), you can switch to whitelist/blacklist mode or optimize everything â€” see [Configuration](#configuration).
+By default only vanilla recipe types are optimized. If you are sure a mod's recipe type is compatible (its `Container` implements `getItem`), you can switch to whitelist/blacklist mode or optimize everything â€?see [Configuration](#configuration).
 
 ### For developers
 The bundled RecipeSearch library (`com.gto.recipesearch`) provides a high-performance recipe tree API that does not depend on Minecraft code, so it can even be used in non-MC projects.
+
+Forge versions before 1.20.1 have no Jar-in-Jar support, so on this branch the library's classes are merged directly into `fastrecipesearch-*.jar` (build.gradle `embedded` configuration) instead of being nested as a separate jar file.
 
 Mods with custom `Ingredient` subclasses can register a hash extractor so their ingredients can be indexed:
 ```java
@@ -45,7 +47,7 @@ Fastrecipesearch.registerCustomIngredientAction(MyIngredient.class, (ingredient,
 ```
 
 ## Configuration
-Because some mods implement recipe-related interfaces in a non-standard way â€” for example, they implement the getIngredients method of the Recipe interface, so ingredients can be extracted and thus are optimized by this mod, but the corresponding Container interface does not implement the getItem method, making it impossible to search for that mod's recipes.
+Because some mods implement recipe-related interfaces in a non-standard way â€?for example, they implement the getIngredients method of the Recipe interface, so ingredients can be extracted and thus are optimized by this mod, but the corresponding Container interface does not implement the getItem method, making it impossible to search for that mod's recipes.
 
 To address this issue, this mod by default only optimizes vanilla recipe types (crafting table, furnace, etc.). The config file is `config/fast_recipe_search.toml`. An existing `fast_recipe_search.properties` is migrated automatically.
 
@@ -69,14 +71,14 @@ Even within an optimized recipe type, individual recipe *classes* are filtered t
 - `recipe_class.whitelist`: Class names, or package prefixes ending with `.`
 - `recipe_class.blacklist`: Class names, or package prefixes ending with `.`
 
-Example â€” index vanilla classes plus one mod recipe:
+Example â€?index vanilla classes plus one mod recipe:
 ```toml
 [recipe_class]
 mode = "whitelist"
 whitelist = ["vectorwing.farmersdelight.common.crafting.CookingPotRecipe"]
 ```
 
-Example â€” index everything except one broken class:
+Example â€?index everything except one broken class:
 ```toml
 [recipe_class]
 mode = "blacklist"
@@ -85,14 +87,14 @@ blacklist = ["com.example.BrokenRecipe"]
 
 Each recipe class is logged once with its recipe type, e.g. `Recipe class '...' (minecraft:crafting) will be indexed` or `will not be indexed`.
 
-Example â€” only optimize crafting and smelting:
+Example â€?only optimize crafting and smelting:
 ```toml
 [optimize_type]
 mode = "whitelist"
 whitelist = ["minecraft:crafting", "minecraft:smelting"]
 ```
 
-Example â€” optimize everything except a problematic mod type:
+Example â€?optimize everything except a problematic mod type:
 ```toml
 [optimize_type]
 mode = "blacklist"

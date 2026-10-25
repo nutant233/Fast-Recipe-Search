@@ -5,7 +5,7 @@ import com.mojang.datafixers.util.Pair;
 import io.github.nutant.fastrecipesearch.compat.Polymorph;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.Util;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -71,7 +71,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
             return true;
         }
         if (skippedTypes.add(type)) {
-            Config.LOGGER.info("Recipe type '{}' will not be optimized (optimize_type_mode={})", BuiltInRegistries.RECIPE_TYPE.getKey(type), Config.optimizeTypeMode.name().toLowerCase());
+            Config.LOGGER.info("Recipe type '{}' will not be optimized (optimize_type_mode={})", Registry.RECIPE_TYPE.getKey(type), Config.optimizeTypeMode.name().toLowerCase());
         }
         return false;
     }
@@ -81,7 +81,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         for (String id : ids) {
             var key = ResourceLocation.tryParse(id);
             if (key != null) {
-                var type = BuiltInRegistries.RECIPE_TYPE.get(key);
+                var type = Registry.RECIPE_TYPE.get(key);
                 if (type != null) {
                     set.add(type);
                 } else {
@@ -125,28 +125,8 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         return Optional.empty();
     }
 
-    @Override
-    public <C extends Container, T extends Recipe<C>> Optional<Pair<ResourceLocation, T>> getRecipeFor(RecipeType<T> type, C input, Level world, @Nullable ResourceLocation lastRecipe) {
-        if (!shouldOptimize(type)) {
-            return super.getRecipeFor(type, input, world, lastRecipe);
-        }
-        if (Fastrecipesearch.polymorph && input instanceof BlockEntity blockEntity) {
-            var recipe = Polymorph.getBlockEntityRecipe(type, input, world, blockEntity);
-            if (recipe != null) return Optional.of(Pair.of(recipe.getId(), recipe));
-        }
-        Map<ResourceLocation, T> map = this.byType(type);
-        if (lastRecipe != null) {
-            T t = map.get(lastRecipe);
-            if (t != null && t.matches(input, world)) {
-                return Optional.of(Pair.of(lastRecipe, t));
-            }
-        }
-
-        var cachedRecipeList = getDB(type);
-        var holder = cachedRecipeList.get(input, world);
-        if (holder != null) return Optional.of(Pair.of(holder.id, holder.recipe));
-        return Optional.empty();
-    }
+    // 1.18.2 has no getRecipeFor(type, input, level, lastRecipe) overload, so only the
+    // three argument variant is overridden on this branch.
 
     @Override
     public <C extends Container, T extends Recipe<C>> List<T> getRecipesFor(RecipeType<T> type, C input, Level world) {
@@ -160,8 +140,10 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
     @SuppressWarnings("unchecked")
     private <C extends Container, T extends Recipe<C>> RecipeDB<C, T> getDB(RecipeType<T> type) {
         return (RecipeDB<C, T>) cachedDBMap.computeIfAbsent(type, k -> {
-            Config.LOGGER.info("Recipe type '{}' will be optimized (optimize_type_mode={})", BuiltInRegistries.RECIPE_TYPE.getKey(k), Config.optimizeTypeMode.name().toLowerCase());
-            return RecipeDB.create(type, byType(type));
+            Config.LOGGER.info("Recipe type '{}' will be optimized (optimize_type_mode={})", Registry.RECIPE_TYPE.getKey(k), Config.optimizeTypeMode.name().toLowerCase());
+            // 1.18.2 declares byType as Map<ResourceLocation, Recipe<C>>, so it needs a cast.
+            Map<ResourceLocation, T> recipes = (Map<ResourceLocation, T>) (Map<ResourceLocation, ?>) this.byType(type);
+            return RecipeDB.create(type, recipes);
         });
     }
 }
