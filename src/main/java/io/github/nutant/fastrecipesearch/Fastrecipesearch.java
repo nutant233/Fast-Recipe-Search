@@ -1,6 +1,5 @@
 package io.github.nutant.fastrecipesearch;
 
-import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.neoforged.fml.common.Mod;
@@ -9,6 +8,8 @@ import net.neoforged.neoforge.common.crafting.BlockTagIngredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -16,6 +17,10 @@ import java.util.function.ObjIntConsumer;
 
 @Mod(Config.MODID)
 public class Fastrecipesearch {
+
+    public Fastrecipesearch(net.neoforged.fml.ModContainer container, net.neoforged.api.distmarker.Dist dist) {
+        if (dist.isClient()) io.github.nutant.fastrecipesearch.client.ClientConfig.register(container);
+    }
 
     static final Map<Class, BiConsumer> CUSTOM = new Reference2ReferenceOpenHashMap<>();
     private static final Field KUBEJS_RESOURCES_FIELD;
@@ -55,9 +60,6 @@ public class Fastrecipesearch {
         if (KUBEJS_RESOURCES_FIELD == null || a == null || b == null || a == b) return;
         try {
             KUBEJS_RESOURCES_FIELD.set(b, KUBEJS_RESOURCES_FIELD.get(a));
-        } catch (IllegalAccessException ignored) {
-        }
+        } catch (IllegalAccessException ignored) {}
     }
-
-
 }

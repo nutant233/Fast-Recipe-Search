@@ -1,4 +1,5 @@
 plugins {
+    id 'com.diffplug.spotless' version "$spotless_version"
     id 'java-library'
     id 'eclipse'
     id 'idea'
@@ -6,11 +7,27 @@ plugins {
     id 'net.neoforged.moddev' version '1.0.15'
 }
 
+spotless {
+    encoding 'UTF-8'
+    java {
+        target 'src/*/java/**/*.java'
+        toggleOffOn()
+        importOrderFile(file('gradle/spotless/spotless.importorder'))
+        removeUnusedImports('cleanthat-javaparser-unnecessaryimport')
+        endWithNewline()
+        eclipse(eclipse_formatter_version).configFile(file('gradle/spotless/spotless.eclipseformat.xml'))
+    }
+}
+
 version = mod_version
 group = mod_group_id
 
 repositories {
-    mavenLocal()
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.createmod.net' } }
+        filter { includeGroup('com.simibubi.create') }
+    }
+    mavenCentral()
 }
 
 base {
@@ -23,7 +40,7 @@ neoForge {
     version = project.neoforge_version
 
     mods {
-        extendedae {
+        fastrecipesearch {
             sourceSet sourceSets.main
         }
     }
@@ -37,26 +54,25 @@ neoForge {
 }
 
 repositories {
-    maven {
-        name = "TerraformersMC"
-        url = "https://maven.terraformersmc.com/"
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.terraformersmc.com/' } }
+        filter { includeGroup('dev.emi') }
     }
-    maven {
-        name 'cursemaven'
-        url = "https://www.cursemaven.com"
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup('curse.maven') }
     }
-    maven {
-        name = "Modmaven"
-        url = uri("https://modmaven.dev/")
-    }
-    mavenCentral()
-    flatDir {
-        dir "libs"
+    exclusiveContent {
+        forRepository { maven { url = 'https://gtodyssey.com/maven/releases' } }
+        filter { includeGroup('com.gto.recipesearch') }
     }
 }
 
 dependencies {
-    jarJar(implementation("dev:RecipeSearch:1.3"))
+    compileOnly "org.projectlombok:lombok:$lombok_version"
+    annotationProcessor "org.projectlombok:lombok:$lombok_version"
+    compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    jarJar(implementation("com.gto.recipesearch:RecipeSearch:$recipesearch_version"))
     runtimeOnly "dev.emi:emi-neoforge:1.1.10+1.21"
     runtimeOnly "curse.maven:jade-324717:5427817"
 

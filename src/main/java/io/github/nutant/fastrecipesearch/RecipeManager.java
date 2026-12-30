@@ -1,8 +1,7 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.google.gson.JsonElement;
 import io.github.nutant.fastrecipesearch.compat.Polymorph;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,6 +13,9 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+
+import com.google.gson.JsonElement;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,7 +39,13 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         return set;
     });
 
-    private final Map<RecipeType<?>, RecipeDB<?, ?>> cachedDBMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Object, Object> compatIndexes = new ConcurrentHashMap<>();
+
+    public Object getCompatIndex(Object key, java.util.function.Function<Object, Object> factory) {
+        return compatIndexes.computeIfAbsent(key, factory);
+    }
+
+    private final ConcurrentHashMap<RecipeType<?>, RecipeDB<?, ?>> cachedDBMap = new ConcurrentHashMap<>();
 
     /** Allow/deny set for the current mode, or null when every type is optimized. */
     @Nullable
@@ -99,12 +107,14 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
     protected void apply(Map<ResourceLocation, JsonElement> p_44037_, ResourceManager p_44038_, ProfilerFiller p_44039_) {
         super.apply(p_44037_, p_44038_, p_44039_);
         cachedDBMap.clear();
+        compatIndexes.clear();
     }
 
     @Override
     public void replaceRecipes(Iterable<RecipeHolder<?>> p_44025_) {
         super.replaceRecipes(p_44025_);
         cachedDBMap.clear();
+        compatIndexes.clear();
     }
 
     @Override

@@ -1,8 +1,9 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.fast.recipesearch.IntMapContainer;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+
+import com.gto.recipesearch.IngredientTable;
 
 public interface IRecipeHolder<T extends Recipe<?>> {
 
@@ -10,7 +11,7 @@ public interface IRecipeHolder<T extends Recipe<?>> {
         return (RecipeHolder) (Object) this;
     }
 
-    IntMapContainer getIntContainer();
+    IngredientTable getIngredientTable();
 
-    void setIntContainer(IntMapContainer intMapContainer);
+    void setIngredientTable(IngredientTable table);
 }

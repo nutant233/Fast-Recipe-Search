@@ -1,13 +1,5 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.fast.recipesearch.AbstractRecipeDB;
-import com.fast.recipesearch.IntLongMap;
-import com.fast.recipesearch.IntMapContainer;
-import com.google.common.base.Stopwatch;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
-import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
-import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -16,6 +8,18 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
+import com.gto.recipesearch.AbstractRecipeDB;
+import com.gto.recipesearch.IngredientTable;
+import com.gto.recipesearch.IntLongMap;
+import com.gto.recipesearch.RecipeSearcher;
+import com.gto.recipesearch.ReferenceIndex;
+
+import com.google.common.base.Stopwatch;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -24,29 +28,33 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 class RecipeDB<C extends RecipeInput, T extends Recipe<C>> extends AbstractRecipeDB<IRecipeHolder<T>> {
+
     private static final Comparator<IRecipeHolder<?>> COMPARATOR = Comparator.comparing(r -> r.self().id());
 
     private static final ConcurrentHashMap<Class<?>, Boolean> recipeClassCache = new ConcurrentHashMap<>();
 
     private int maxInputAmount;
-    private Reference2ReferenceMap<Item, IntSet> rawHash = new Reference2ReferenceOpenHashMap<>();
-    private final Reference2ReferenceMap<Item, int[]> hash = new Reference2ReferenceOpenHashMap<>();
+    private Reference2ReferenceOpenHashMap<Item, IntOpenHashSet> rawHash = new Reference2ReferenceOpenHashMap<>();
+    private Reference2ObjectOpenHashMap<Item, int[]> hash;
+    private ReferenceIndex<Item, IRecipeHolder<T>> byItem;
 
-    private RecipeDB() {
-    }
+    private RecipeDB() {}
 
     static <C extends RecipeInput, T extends Recipe<C>> RecipeDB<C, T> create(RecipeType<T> type, Collection<RecipeHolder<T>> rs) {
         Stopwatch watch = Stopwatch.createStarted();
         var db = AbstractRecipeDB.build(new RecipeDB<>(), (Collection<IRecipeHolder<T>>) (Object) rs);
         watch.stop();
-        Config.LOGGER.info("Constructed recipe list for {} in {}. {}/{} recipes in the tree.", BuiltInRegistries.RECIPE_TYPE.getKey(type), watch, rs.size() - db.serialRecipes.size(), rs.size());
+        Config.LOGGER.info("Constructed recipe list for {} in {}. {}/{} recipes in the tree.", BuiltInRegistries.RECIPE_TYPE.getKey(type), watch, rs.size() - db.unindexedSerial.size(), rs.size());
         return db;
     }
 
     Optional<RecipeHolder<T>> get(C inv, Level world) {
+        if (byItem != null && inv.size() == 1) {
+            var holder = byItem.findAnyMatch(inv.getItem(0).getItem(), singlePredicate(inv, world));
+            return holder == null ? Optional.empty() : Optional.of(holder.self());
+        }
         if (this.rootBranch != null) {
             var map = extractIntMap(inv);
             if (!map.isEmpty()) {
@@ -55,25 +63,47 @@ class RecipeDB<C extends RecipeInput, T extends Recipe<C>> extends AbstractRecip
                 return Optional.empty();
             }
         }
-        var holder = findInSerial(this.serialRecipes, getPredicate(inv, world));
+        var holder = findInSerial(this.unindexedSerial, getPredicate(inv, world));
         if (holder != null) return Optional.of(holder.self());
         return Optional.empty();
     }
 
     List<RecipeHolder<T>> getAll(C inv, Level world) {
-        if (this.rootBranch != null) {
-            var map = extractIntMap(inv);
-            if (!map.isEmpty()) {
-                return search(map, map.toIntArray(), getPredicate(map, inv, world)).stream().sorted(COMPARATOR).map(IRecipeHolder::self).collect(Collectors.toList());
-            }
+        if (byItem != null && inv.size() == 1) {
+            return sortedMatches(byItem.search(inv.getItem(0).getItem(), singlePredicate(inv, world)));
         }
-        return serialRecipes.stream().filter(getPredicate(inv, world)).map(IRecipeHolder::self).collect(Collectors.toList());
+        if (rootBranch != null) {
+            var map = extractIntMap(inv);
+            if (!map.isEmpty()) return sortedMatches(search(map, map.toIntArray(), getPredicate(map, inv, world)));
+        }
+        var result = new ArrayList<RecipeHolder<T>>();
+        for (var holder : unindexedSerial) {
+            if (holder.self().value().matches(inv, world)) result.add(holder.self());
+        }
+        return result;
+    }
+
+    private List<RecipeHolder<T>> sortedMatches(RecipeSearcher<IRecipeHolder<T>> candidates) {
+        var matches = new ArrayList<IRecipeHolder<T>>();
+        for (var holder : candidates) matches.add(holder);
+        matches.sort(COMPARATOR);
+        var result = new ArrayList<RecipeHolder<T>>(matches.size());
+        for (var holder : matches) result.add(holder.self());
+        return result;
+    }
+
+    private Predicate<IRecipeHolder<T>> singlePredicate(C inv, Level world) {
+        if (maxInputAmount == 1) return getPredicate(inv, world);
+        return r -> {
+            var table = r.getIngredientTable();
+            return (table == null || table.matchSingle(1)) && r.self().value().matches(inv, world);
+        };
     }
 
     private Predicate<IRecipeHolder<T>> getPredicate(IntLongMap map, C inv, Level world) {
         if (maxInputAmount > 1) {
             return r -> {
-                var c = r.getIntContainer();
+                var c = r.getIngredientTable();
                 return (c == null || c.match(map)) && r.self().value().matches(inv, world);
             };
         }
@@ -102,10 +132,23 @@ class RecipeDB<C extends RecipeInput, T extends Recipe<C>> extends AbstractRecip
     @Override
     public void finishBuild() {
         super.finishBuild();
+        hash = new Reference2ObjectOpenHashMap<>(rawHash.size());
         rawHash.forEach((k, v) -> hash.put(k, v.toIntArray()));
         rawHash = null;
-        if (serialRecipes.isEmpty()) return;
-        serialRecipes.sort(COMPARATOR);
+        if (isSingleInput()) {
+            // Preserve the first-match order of the original inventory map for overlapping tags.
+            var groups = hash.clone();
+            groups.remove(Items.AIR);
+            groups.replaceAll((item, ids) -> {
+                if (ids.length == 1) return ids;
+                var map = new IntLongMap();
+                for (int id : ids) map.add(id, 1);
+                return map.toIntArray();
+            });
+            byItem = indexByReference(groups);
+        }
+        if (unindexedSerial.isEmpty()) return;
+        unindexedSerial.sort(COMPARATOR);
     }
 
     @Override
@@ -113,39 +156,20 @@ class RecipeDB<C extends RecipeInput, T extends Recipe<C>> extends AbstractRecip
         return false;
     }
 
-
     @Override
-    protected void setRecipeContainer(IRecipeHolder<T> recipe, IntMapContainer container) {
-        recipe.setIntContainer(container);
+    protected void setIngredientTable(IRecipeHolder<T> recipe, IngredientTable container) {
+        recipe.setIngredientTable(container);
     }
 
-    private static boolean isSafeRecipeClass(Class<?> clz, RecipeType<?> type) {
-        return recipeClassCache.computeIfAbsent(clz, c -> computeSafeRecipeClass(c, type));
-    }
-
-    private static boolean computeSafeRecipeClass(Class<?> clz, RecipeType<?> type) {
-        String name = clz.getName();
-        boolean allowed;
-        if (Config.recipeClassMode == Config.OptimizeMode.ALL) {
-            allowed = true;
-        } else {
-            if (isVanillaRecipeClass(name)) {
-                allowed = true;
-            } else {
-                allowed = switch (Config.recipeClassMode) {
-                    case BLACKLIST -> !matchesClass(Config.recipeClassBlacklist, name);
-                    case VANILLA -> false;
-                    case WHITELIST -> matchesClass(Config.recipeClassWhitelist, name);
-                    default -> throw new IllegalStateException("Unexpected value: " + Config.recipeClassMode);
-                };
-            }
-        }
-        var typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type);
-        if (allowed) {
-            Config.LOGGER.info("Recipe class '{}' ({}) will be indexed (recipe_class_mode={})", name, typeId, Config.recipeClassMode.name().toLowerCase());
-        } else {
-            Config.LOGGER.info("Recipe class '{}' ({}) will not be indexed (recipe_class_mode={})", name, typeId, Config.recipeClassMode.name().toLowerCase());
-        }
+    private static boolean isSafeRecipeClass(Class<?> recipeClass) {
+        String name = recipeClass.getName();
+        boolean allowed = switch (Config.recipeClassMode) {
+            case VANILLA -> isVanillaRecipeClass(name);
+            case ALL -> true;
+            case WHITELIST -> isVanillaRecipeClass(name) || matchesClass(Config.recipeClassWhitelist, name);
+            case BLACKLIST -> !matchesClass(Config.recipeClassBlacklist, name);
+        };
+        Config.LOGGER.info("Recipe class '{}' will {}indexed (recipe_class_mode={})", name, allowed ? "be " : "not be ", Config.recipeClassMode.name().toLowerCase());
         return allowed;
     }
 
@@ -165,9 +189,9 @@ class RecipeDB<C extends RecipeInput, T extends Recipe<C>> extends AbstractRecip
     }
 
     @Override
-    protected IntLongMap extractIntMap(IRecipeHolder<T> recipe) {
+    protected IntLongMap extractIngredientMap(IRecipeHolder<T> recipe) {
         var map = new IntLongMap();
-        if (!isSafeRecipeClass(recipe.self().value().getClass(), recipe.self().value().getType())) return map;
+        if (!recipeClassCache.computeIfAbsent(recipe.self().value().getClass(), RecipeDB::isSafeRecipeClass)) return IntLongMap.EMPTY;
         int inputAmount = 0;
         for (Ingredient ingredient : recipe.self().value().getIngredients()) {
             if (ingredient.isCustom()) {

@@ -1,11 +1,12 @@
 package io.github.nutant.fastrecipesearch.compat;
 
-import com.illusivesoulworks.polymorph.api.PolymorphApi;
-import com.illusivesoulworks.polymorph.api.common.base.IRecipeContext;
-import com.illusivesoulworks.polymorph.api.common.capability.IRecipeData;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+
+import com.illusivesoulworks.polymorph.api.PolymorphApi;
+import com.illusivesoulworks.polymorph.api.common.base.IRecipeContext;
+import com.illusivesoulworks.polymorph.api.common.capability.IRecipeData;
 
 public class Polymorph {
 
