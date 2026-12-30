@@ -52,7 +52,7 @@ create = false
 
 ## 测试与性能对比
 
-### 机械动力 GameTest（FRS 27.1.1）
+### 机械动力 GameTest（FRS 26.12.1）
 
 使用默认配置运行 `.\gradlew.bat -PcreateGameTest runCreateBench`，在 Forge 服务器上测试机械动力兼容。
 

@@ -52,7 +52,7 @@ If the TOML file is missing, FRS imports the legacy `config/fast_recipe_search.p
 
 ## Tests and benchmarks
 
-### Create GameTest (FRS 27.1.1)
+### Create GameTest (FRS 26.12.1)
 
 Run `.\gradlew.bat -PcreateGameTest runCreateBench` with the default configuration to test the integration on a Forge server.
 
