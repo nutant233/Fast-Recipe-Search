@@ -1,6 +1,5 @@
 package io.github.nutant.fastrecipesearch;
 
-import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -10,12 +9,18 @@ import net.minecraftforge.common.crafting.StrictNBTIngredient;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLLoader;
 
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.ObjIntConsumer;
 
 @Mod(Config.MODID)
 public class Fastrecipesearch {
+
+    public Fastrecipesearch() {
+        if (FMLLoader.getDist().isClient()) io.github.nutant.fastrecipesearch.client.ClientConfig.register();
+    }
 
     public static boolean DEBUG = false;
 
