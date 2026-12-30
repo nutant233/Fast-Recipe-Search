@@ -3,6 +3,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
+    id 'com.diffplug.spotless' version "$spotless_version"
     alias libs.plugins.modDevGradleLegacy
 }
 
@@ -10,7 +11,35 @@ version = mod_version
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+spotless {
+    encoding 'UTF-8'
+    java {
+        target 'src/*/java/**/*.java'
+        toggleOffOn()
+        importOrderFile(file('gradle/spotless/spotless.importorder'))
+        removeUnusedImports('cleanthat-javaparser-unnecessaryimport')
+        endWithNewline()
+        eclipse(eclipse_formatter_version).configFile(file('gradle/spotless/spotless.eclipseformat.xml'))
+    }
+    json {
+        target 'src/*/resources/**/*.json', 'src/*/resources/**/*.mcmeta'
+        targetExclude 'src/generated/resources/**'
+        biome()
+        trimTrailingWhitespace()
+        leadingTabsToSpaces(2)
+        endWithNewline()
+    }
+}
+
 repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.createmod.net' } }
+        filter {
+            includeGroup('com.simibubi.create')
+            includeGroup('net.createmod.ponder')
+            includeGroup('dev.engine-room.flywheel')
+        }
+    }
     flatDir {
         dir "libs"
     }
@@ -97,17 +126,51 @@ repositories {
     maven {
         url 'https://dogforce-games.com/maven'
     }
-    maven { url = 'https://maven.gtodyssey.com/releases' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://gtodyssey.com/maven/releases' } }
+        filter { includeGroup('com.gto.recipesearch') }
+    }
+}
+
+def createGameTest = providers.gradleProperty('createGameTest').isPresent()
+if (createGameTest) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+    tasks.named('jar') { enabled = false }
+    if (project.hasProperty('baseline')) {
+        def cfg = file('run/createNative/config/fast_recipe_search.toml')
+        if (!cfg.exists()) {
+            cfg.parentFile.mkdirs()
+            cfg.text = 'enable = false\n'
+        }
+    }
 }
 
 dependencies {
-    jarJar(implementation 'com.gto.recipesearch:RecipeSearch:26.8.4')
-    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
+    compileOnly "org.projectlombok:lombok:$lombok_version"
+    annotationProcessor "org.projectlombok:lombok:$lombok_version"
+
+    testImplementation "it.unimi.dsi:fastutil:$fastutil_version"
+    compileOnly("net.createmod.ponder:Ponder-Forge-${minecraft_version}:$ponder_version") { transitive = false }
+    compileOnly("com.simibubi.create:create-${minecraft_version}:$create_version:slim") { transitive = false }
+    jarJar(implementation "com.gto.recipesearch:RecipeSearch:$recipesearch_version")
+    annotationProcessor "org.spongepowered:mixin:$mixin_version:processor"
+
+    if (createGameTest) {
+        runtimeOnly "io.github.llamalad7:mixinextras-forge:$mixinextras_version"
+        modCompileOnly("dev.shadowsoffire:FastSuite:${project.minecraft_version}-$fastsuite_version")
+        modCompileOnly("curse.maven:polymorph-388800:$polymorph_version")
+        modRuntimeOnly("com.simibubi.create:create-${minecraft_version}:$create_version:slim") { transitive = false }
+        modRuntimeOnly("net.createmod.ponder:Ponder-Forge-${minecraft_version}:$ponder_version") { transitive = false }
+        modImplementation("com.tterrag.registrate:Registrate:$registrate_version") { transitive = false }
+        modRuntimeOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:$flywheel_version") { transitive = false }
+        return
+    }
 
     modImplementation("dev.shadowsoffire:Placebo:${project.minecraft_version}-8.6.2")
-    modImplementation("dev.shadowsoffire:FastSuite:${project.minecraft_version}-5.1.0")
+    modImplementation("dev.shadowsoffire:FastSuite:${project.minecraft_version}-$fastsuite_version")
 
-    modImplementation("curse.maven:polymorph-388800:6450982")
+    modImplementation("curse.maven:polymorph-388800:$polymorph_version")
     modImplementation("curse.maven:farmers-delight-398521:6154802")
 
     modImplementation("com.lowdragmc.ldlib:ldlib-forge-${minecraft_version}:1.0.45")
@@ -141,6 +204,21 @@ legacyForge {
     }
 
     runs {
+        if (createGameTest) {
+            createBench {
+                server()
+                def baseline = project.hasProperty('baseline')
+                def compatOff = project.hasProperty('compatOff')
+                gameDirectory.set(file(baseline ? 'run/createNative' : compatOff ? 'run/createCompatOff' : 'run/createBench'))
+                systemProperty 'frs.baseline', baseline.toString()
+                systemProperty 'frs.diagnose', project.hasProperty('diagnoseCreate').toString()
+                if (project.hasProperty('profileCreate')) {
+                    systemProperty 'frs.profile', project.layout.buildDirectory.dir(baseline ? 'profiles/native' : 'profiles/optimized').get().asFile.absolutePath
+                }
+                systemProperty 'forge.gameTestServer', 'true'
+                systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            }
+        }
         client {
             client()
             gameDirectory.set(file('run/client'))

@@ -1,7 +1,5 @@
 package io.github.nutant.fastrecipesearch;
 
-
-import dev.shadowsoffire.fastsuite.FastSuite;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -14,7 +12,10 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
-// Code from https://github.com/Shadows-of-Fire/FastSuite/blob/1.20/src/main/java/dev/shadowsoffire/fastsuite/FastSuite.java
+import dev.shadowsoffire.fastsuite.FastSuite;
+
+// Code from
+// https://github.com/Shadows-of-Fire/FastSuite/blob/1.20/src/main/java/dev/shadowsoffire/fastsuite/FastSuite.java
 public class FastSuiteTest {
 
     // When testing FastSuite, it is necessary to disable ServerResourcesMixin
@@ -43,10 +44,9 @@ public class FastSuiteTest {
         public boolean stillValid(Player pPlayer) {
             return true;
         }
-
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    @SuppressWarnings({ "rawtypes", "unchecked" })
     public void test(ServerStartedEvent e) {
         Config.LOGGER.info("FastSuite Debug Recipe Counts:");
         for (RecipeType type : ForgeRegistries.RECIPE_TYPES.getValues()) {
@@ -54,7 +54,7 @@ public class FastSuiteTest {
         }
 
         Config.LOGGER.info("Initiating FastSuite Tests...");
-        RecipeManager mgr = (RecipeManager) e.getServer().getRecipeManager();
+        FastRecipeManager mgr = (FastRecipeManager) e.getServer().getRecipeManager();
         CraftingContainer inv = new TransientCraftingContainer(new TestMenu(), 2, 2);
         Level world = e.getServer().getLevel(Level.OVERWORLD);
         inv.setItem(0, new ItemStack(Items.ACACIA_LOG));
@@ -82,8 +82,8 @@ public class FastSuiteTest {
         inv5.setItem(7, new ItemStack(Items.BLACK_DYE));
         inv5.setItem(8, new ItemStack(Items.SHULKER_BOX));
 
-        CraftingContainer[] arr = {inv, inv2, inv3, inv4, inv5};
-        String[] names = {"acacia planks", "sticks", "crafting table", "black shulker box", "failed match"};
+        CraftingContainer[] arr = { inv, inv2, inv3, inv4, inv5 };
+        String[] names = { "acacia planks", "sticks", "crafting table", "black shulker box", "failed match" };
 
         for (int testCase = 0; testCase < names.length; testCase++) {
             this.testFast(mgr, world, arr[testCase], names[testCase]);
@@ -91,7 +91,7 @@ public class FastSuiteTest {
         }
     }
 
-    private void testFast(RecipeManager mgr, Level level, CraftingContainer input, String recipeName) {
+    private void testFast(FastRecipeManager mgr, Level level, CraftingContainer input, String recipeName) {
         long time, time2;
         long deltaSum = 0;
         int iterations = 10000;
@@ -104,7 +104,7 @@ public class FastSuiteTest {
         Config.LOGGER.info("[Fast Test] - Took an average of {} ns to find the recipe for {}", deltaSum / (float) iterations, recipeName);
     }
 
-    private void testDefault(RecipeManager mgr, Level level, CraftingContainer input, String recipeName) {
+    private void testDefault(FastRecipeManager mgr, Level level, CraftingContainer input, String recipeName) {
         long time, time2;
         long deltaSum = 0;
         int iterations = 10000;
@@ -116,5 +116,4 @@ public class FastSuiteTest {
         }
         Config.LOGGER.info("[Default Test] - Took an average of {} ns to find the recipe for {}", deltaSum / (float) iterations, recipeName);
     }
-
 }

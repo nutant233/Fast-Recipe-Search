@@ -1,9 +1,7 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.google.gson.JsonElement;
-import com.mojang.datafixers.util.Pair;
 import io.github.nutant.fastrecipesearch.compat.Polymorph;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -15,17 +13,22 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-import javax.annotation.Nullable;
+import com.google.gson.JsonElement;
+import com.mojang.datafixers.util.Pair;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManager {
+import javax.annotation.Nullable;
 
-    private static final Set<RecipeType<?>> VANILLA_TYPES = Util.make(() -> {
-        var set = new ReferenceOpenHashSet<RecipeType<?>>();
+public final class FastRecipeManager extends net.minecraft.world.item.crafting.RecipeManager {
+
+    private static final ReferenceOpenHashSet<RecipeType<?>> VANILLA_TYPES = Util.make(() -> {
+        var set = new ReferenceOpenHashSet<RecipeType<?>>(7);
         set.add(RecipeType.CRAFTING);
         set.add(RecipeType.SMELTING);
         set.add(RecipeType.BLASTING);
@@ -36,15 +39,22 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         return set;
     });
 
-    private final Map<RecipeType<?>, RecipeDB<?, ?>> cachedDBMap = new ConcurrentHashMap<>();
+    // Keep optional integrations scoped to this manager without loading their classes on startup.
+    private final ConcurrentHashMap<Object, Object> compatIndexes = new ConcurrentHashMap<>();
+
+    public Object getCompatIndex(Object key, java.util.function.Function<Object, Object> factory) {
+        return compatIndexes.computeIfAbsent(key, factory);
+    }
+
+    private final ConcurrentHashMap<RecipeType<?>, RecipeDB<?, ?>> cachedDBMap = new ConcurrentHashMap<>();
 
     /** Allow/deny set for the current mode, or null when every type is optimized. */
     @Nullable
-    private Set<RecipeType<?>> typeFilter;
+    private ReferenceOpenHashSet<RecipeType<?>> typeFilter;
     private boolean typeFilterAllow;
-    private final Set<RecipeType<?>> skippedTypes = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap.KeySetView<RecipeType<?>, Boolean> skippedTypes = ConcurrentHashMap.newKeySet();
 
-    public RecipeManager(net.minecraftforge.common.crafting.conditions.ICondition.IContext context) {
+    public FastRecipeManager(net.minecraftforge.common.crafting.conditions.ICondition.IContext context) {
         super(context);
         switch (Config.optimizeTypeMode) {
             case ALL -> {
@@ -76,8 +86,8 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
         return false;
     }
 
-    private static Set<RecipeType<?>> resolve(Set<String> ids) {
-        var set = new ReferenceOpenHashSet<RecipeType<?>>();
+    private static ReferenceOpenHashSet<RecipeType<?>> resolve(Set<String> ids) {
+        var set = new ReferenceOpenHashSet<RecipeType<?>>(ids.size());
         for (String id : ids) {
             var key = ResourceLocation.tryParse(id);
             if (key != null) {
@@ -85,7 +95,7 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
                 if (type != null) {
                     set.add(type);
                 } else {
-                    Config.LOGGER.warn("Unknown recipe type '{}' in config, ignoring", id);
+                    Config.LOGGER.debug("Unregistered recipe type '{}' in config, ignoring", id);
                 }
             } else {
                 Config.LOGGER.warn("Invalid recipe type id '{}' in config, ignoring", id);
@@ -102,12 +112,14 @@ public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManag
     protected void apply(Map<ResourceLocation, JsonElement> p_44037_, ResourceManager p_44038_, ProfilerFiller p_44039_) {
         super.apply(p_44037_, p_44038_, p_44039_);
         cachedDBMap.clear();
+        compatIndexes.clear();
     }
 
     @Override
     public void replaceRecipes(Iterable<Recipe<?>> recipes) {
         super.replaceRecipes(recipes);
         cachedDBMap.clear();
+        compatIndexes.clear();
     }
 
     @Override
