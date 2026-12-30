@@ -3,10 +3,10 @@ package io.github.nutant.fastrecipesearch.mixin;
 import io.github.nutant.fastrecipesearch.IRecipeMap;
 import io.github.nutant.fastrecipesearch.RecipeDB;
 import io.github.nutant.fastrecipesearch.RecipeTypeFilter;
-import net.minecraft.resources.ResourceKey;
+
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
-import org.spongepowered.asm.mixin.Final;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,10 +27,10 @@ public abstract class RecipeMapMixin implements IRecipeMap {
     public abstract <I extends RecipeInput, T extends Recipe<I>> Collection<RecipeHolder<T>> byType(RecipeType<T> type);
 
     @Unique
-    private Map<RecipeType<?>, RecipeDB<?, ?>> fastRecipeSearch$cachedDBMap;
+    private volatile Map<RecipeType<?>, RecipeDB<?, ?>> fastRecipeSearch$cachedDBMap;
 
     @Unique
-    private Set<RecipeType<?>> fastRecipeSearch$optimizedTypes;
+    private volatile Set<RecipeType<?>> fastRecipeSearch$optimizedTypes;
 
     @Unique
     private Set<RecipeType<?>> fastRecipeSearch$getOptimizedTypes() {
@@ -64,6 +64,6 @@ public abstract class RecipeMapMixin implements IRecipeMap {
                 }
             }
         }
-        return (RecipeDB<C, T>) map.computeIfAbsent(type, _ -> RecipeDB.create(type, byType(type)));
+        return (RecipeDB<C, T>) map.computeIfAbsent(type, ignored -> RecipeDB.create(type, byType(type)));
     }
 }

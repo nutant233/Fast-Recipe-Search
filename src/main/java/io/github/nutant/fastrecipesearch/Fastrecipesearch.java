@@ -1,7 +1,5 @@
 package io.github.nutant.fastrecipesearch;
 
-import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
@@ -12,13 +10,19 @@ import net.neoforged.neoforge.common.crafting.BlockTagIngredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.ObjIntConsumer;
 
 @Mod(Config.MODID)
 public class Fastrecipesearch {
+
+    public Fastrecipesearch(net.neoforged.fml.ModContainer container, net.neoforged.api.distmarker.Dist dist) {
+        if (dist.isClient()) io.github.nutant.fastrecipesearch.client.ClientConfig.register(container);
+    }
 
     public static final ReferenceOpenHashSet<RecipeType<?>> VANILLA_TYPES = Util.make(() -> {
         var set = new ReferenceOpenHashSet<RecipeType<?>>();
@@ -56,5 +60,4 @@ public class Fastrecipesearch {
         });
         polymorph = FMLLoader.getCurrent().getLoadingModList().getModFileById("polymorph") != null;
     }
-
 }

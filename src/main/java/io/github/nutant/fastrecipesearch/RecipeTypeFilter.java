@@ -1,9 +1,10 @@
 package io.github.nutant.fastrecipesearch;
 
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeType;
+
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 import java.util.Set;
 
@@ -14,8 +15,7 @@ import java.util.Set;
  */
 public final class RecipeTypeFilter {
 
-    private RecipeTypeFilter() {
-    }
+    private RecipeTypeFilter() {}
 
     /**
      * @return recipe types that take the fast path, or null when all types are optimized

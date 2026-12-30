@@ -1,0 +1,22 @@
+{
+  "fastrecipesearch.config.title": "Fast Recipe Search",
+  "fastrecipesearch.config.enabled": "Recipe search optimizations",
+  "fastrecipesearch.config.enabled.hint": "Master switch for all optimizations. The library API remains available when disabled.",
+  "fastrecipesearch.config.types": "Recipe types",
+  "fastrecipesearch.config.types.hint": "Choose which recipe types use the optimized recipe manager. Click the list buttons to edit their entries.",
+  "fastrecipesearch.config.classes": "Recipe classes",
+  "fastrecipesearch.config.classes.hint": "Choose which recipe classes enter the tree. Other recipes are checked sequentially. Whitelist mode always includes vanilla classes.",
+  "fastrecipesearch.config.all": "All",
+  "fastrecipesearch.config.vanilla": "Vanilla",
+  "fastrecipesearch.config.whitelist": "Whitelist",
+  "fastrecipesearch.config.blacklist": "Blacklist",
+  "fastrecipesearch.config.list": "%1$s — %2$s",
+  "fastrecipesearch.config.type_help": "One recipe type ID per line, e.g. minecraft:crafting",
+  "fastrecipesearch.config.class_help": "One class or package per line. End packages with a dot.",
+  "fastrecipesearch.config.invalid": "Invalid recipe type ID: %s",
+  "fastrecipesearch.config.save": "Save",
+  "fastrecipesearch.config.restart": "Restart Minecraft to apply changes.",
+  "fastrecipesearch.config.saved": "Settings saved. Restart Minecraft to apply changes.",
+  "fastrecipesearch.config.read_error": "Could not read fast_recipe_search.toml. Check the log for details.",
+  "fastrecipesearch.config.save_error": "Could not save settings. Check the log for details. Your edits are still available."
+}
