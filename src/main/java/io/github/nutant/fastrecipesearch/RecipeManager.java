@@ -1,9 +1,7 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.google.gson.JsonElement;
-import com.mojang.datafixers.util.Pair;
 import io.github.nutant.fastrecipesearch.compat.Polymorph;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import net.minecraft.Util;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -15,12 +13,16 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-import javax.annotation.Nullable;
+import com.google.gson.JsonElement;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
 
 public class RecipeManager extends net.minecraft.world.item.crafting.RecipeManager {
 

@@ -1,4 +1,5 @@
 plugins {
+    id 'com.diffplug.spotless' version "$spotless_version"
     id 'java-library'
     id 'eclipse'
     id 'idea'
@@ -6,13 +7,26 @@ plugins {
     alias libs.plugins.modDevGradleLegacy
 }
 
+spotless {
+    encoding 'UTF-8'
+    java {
+        target 'src/*/java/**/*.java'
+        toggleOffOn()
+        importOrderFile(file('gradle/spotless/spotless.importorder'))
+        removeUnusedImports('cleanthat-javaparser-unnecessaryimport')
+        endWithNewline()
+        eclipse(eclipse_formatter_version).configFile(file('gradle/spotless/spotless.eclipseformat.xml'))
+    }
+}
+
 version = mod_version
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
-    flatDir {
-        dir "libs"
+    exclusiveContent {
+        forRepository { maven { url = 'https://gtodyssey.com/maven/releases' } }
+        filter { includeGroup('com.gto.recipesearch') }
     }
 
     exclusiveContent {
@@ -97,7 +111,6 @@ repositories {
     maven {
         url 'https://dogforce-games.com/maven'
     }
-    maven { url = 'https://maven.gtodyssey.com/releases' }
 }
 
 configurations {
@@ -110,8 +123,10 @@ configurations {
 }
 
 dependencies {
-    implementation 'com.gto.recipesearch:RecipeSearch:26.8.4'
-    embedded 'com.gto.recipesearch:RecipeSearch:26.8.4'
+    compileOnly "org.projectlombok:lombok:$lombok_version"
+    annotationProcessor "org.projectlombok:lombok:$lombok_version"
+    implementation "com.gto.recipesearch:RecipeSearch:$recipesearch_version"
+    embedded "com.gto.recipesearch:RecipeSearch:$recipesearch_version"
     annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
 
     modImplementation("curse.maven:polymorph-388800:8854479")

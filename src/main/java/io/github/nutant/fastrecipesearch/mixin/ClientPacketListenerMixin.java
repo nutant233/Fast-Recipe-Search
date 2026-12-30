@@ -1,12 +1,14 @@
 package io.github.nutant.fastrecipesearch.mixin;
 
-import com.mojang.authlib.GameProfile;
 import io.github.nutant.fastrecipesearch.RecipeManager;
+
 import net.minecraft.client.ClientTelemetryManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.Connection;
+
+import com.mojang.authlib.GameProfile;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;

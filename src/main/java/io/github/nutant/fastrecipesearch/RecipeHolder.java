@@ -1,11 +1,13 @@
 package io.github.nutant.fastrecipesearch;
 
-import com.gto.recipesearch.IngredientTable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.crafting.Recipe;
 
+import com.gto.recipesearch.IngredientTable;
+
 class RecipeHolder<C extends Container, T extends Recipe<C>> {
+
     final ResourceLocation id;
     final T recipe;
     IngredientTable container;
